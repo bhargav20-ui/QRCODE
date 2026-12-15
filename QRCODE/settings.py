@@ -11,24 +11,32 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 from pathlib import Path
+from django.core.management.utils import get_random_secret_key
 import os
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
+render_host = os.getenv("RENDER_EXTERNAL_HOSTNAME")
+DEBUG = not render_host and os.getenv("DEBUG", "1") == "1"
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    key_path = BASE_DIR / ".django-key"
+    try:
+        with key_path.open("x") as key_file:
+            key_file.write(get_random_secret_key())
+    except FileExistsError:
+        pass
+    SECRET_KEY = key_path.read_text().strip()
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-@71n17lzog7!5_b$$jwmujz=v-(#9o_=3@9a(%61oh9+^xxds9'
-
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
-
-ALLOWED_HOSTS = ['*']
-
-
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
+ALLOWED_HOSTS.extend(filter(None, os.getenv("ALLOWED_HOSTS", "").split(",")))
+if render_host:
+    ALLOWED_HOSTS.append(render_host)
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 # Application definition
 
@@ -79,7 +87,7 @@ TEMPLATES = [
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': os.getenv('SQLITE_PATH', BASE_DIR / 'db.sqlite3'),
     }
 }
 
@@ -113,12 +121,6 @@ TIME_ZONE = 'UTC'
 USE_I18N = True
 
 USE_TZ = True
-
-CSRF_TRUSTED_ORIGINS = [
-    "https://wisplike-hypolimnial-sharonda.ngrok-free.dev",
-    "https://*.onrender.com",
-]
-
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.2/howto/static-files/

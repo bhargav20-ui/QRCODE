@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="Instant QR is a smart web app to generate QR codes for websites and files instantly.">
 <meta name="keywords" content="QR code generator, instant qr, website qr, file qr">
 <meta name="author" content="Instant QR">
@@ -109,14 +110,14 @@ button {
 }
 .qr-box {
     width: 210px;
-    height: 340px;                 /* ✅ fixed height */
+    overflow-wrap: anywhere;
     padding: 18px;
     text-align: center;
     border-radius: 16px;
     background: rgba(2, 6, 23, 0.85);
     border: 1px solid rgba(148,163,184,0.15);
 
-    display: flex;                 /* ✅ flex layout */
+    display: flex;                 
     flex-direction: column;
     align-items: center;
 }
@@ -186,6 +187,19 @@ footer {
     font-size: 14px;
     color: #94a3b8;
 }
+.qr-box a { color: #a5b4fc; max-width: 100%; }
+.qr-box button { background: transparent; color: #fda4af; padding: 8px; }
+.qr-box img { max-width: 90%; margin-bottom: 14px; }
+.hint, nav, .error { text-align: center; color: #cbd5e1; line-height: 1.6; }
+.error { color: #fda4af; }
+nav { margin-top: 24px; }
+nav a { color: #a5b4fc; }
+@media (max-width: 680px) {
+    header, main, .about-section { padding: 20px; }
+    header span { display: none; }
+    .smart-input { width: auto; flex-wrap: wrap; }
+    .smart-input input { min-width: 0; flex-basis: 100% !important; }
+}
 </style>
 </head>
 
@@ -200,10 +214,12 @@ footer {
 
 <h2>Paste Website URLs or Upload Files</h2>
 
+<p class="hint">Up to 10 links or files per batch · 10 MB total<br>Anyone with a file QR or its link can download the file.</p>
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 <form method="POST" enctype="multipart/form-data">
     {% csrf_token %}
     <div class="smart-input">
-        <input type="text" name="text" placeholder="Enter website URLs (space separated)">
+        <input type="text" name="text" value="{{ request.POST.text }}" aria-label="Website URLs" placeholder="Enter website URLs (space separated)">
         <label class="file-label" for="fileInput">
             📎 <span id="fileText">Upload Files</span>
         </label>
@@ -213,31 +229,39 @@ footer {
 </form>
 
 {% if qr_codes %}
+<h2>QR history</h2>
+<p class="hint">This browser session only. Deleting a file QR disables its download link.</p>
 <div class="qr-container">
 {% for qr in qr_codes %}
-<div class="qr-box">
-
-<a href="{{ qr.url }}" target="_blank">{{ qr.name }}</a>
-
-<div class="file-icon">
-    {% if qr.logo %}
-        <img src="{{ qr.logo }}" alt="logo" width="32" height="32">
+<article class="qr-box">
+    {% if qr.is_file %}
+        <span aria-hidden="true">📎</span>
     {% else %}
-        <span>{{ qr.icon }}</span>
+        <img src="https://www.google.com/s2/favicons?domain={{ qr.name|urlencode }}&amp;sz=32" width="24" height="24" referrerpolicy="no-referrer" alt="">
     {% endif %}
-</div>
-
-
-<img src="data:image/png;base64,{{ qr.img }}" width="150">
-
-</div>
+    <a href="{{ qr.target }}" target="_blank" rel="noopener noreferrer">{{ qr.name }}</a>
+    <small>{{ qr.created|date:"d M Y · H:i T" }}</small>
+    <img src="{% url 'image' qr.pk %}" width="184" alt="QR code for {{ qr.name }}">
+    <a href="{% url 'image' qr.pk %}" download="qr-{{ qr.pk }}.png">Download PNG</a>
+    <form method="post" action="{% url 'delete' qr.pk %}" onsubmit="return confirm('Delete this record and any attached file?')">
+        {% csrf_token %}
+        <button type="submit">Delete</button>
+    </form>
+</article>
 {% endfor %}
 </div>
+{% if qr_codes.has_other_pages %}
+<nav>
+    {% if qr_codes.has_previous %}<a href="?page={{ qr_codes.previous_page_number }}">Newer</a>{% endif %}
+    {{ qr_codes.number }} / {{ qr_codes.paginator.num_pages }}
+    {% if qr_codes.has_next %}<a href="?page={{ qr_codes.next_page_number }}">Older</a>{% endif %}
+</nav>
+{% endif %}
 {% endif %}
 
 </main>
 
-<!-- ===== OLD CONTENT RESTORED ===== -->
+
 <section class="about-section">
 
 <h3>More about Instant QR</h3>
@@ -279,7 +303,7 @@ file handling, QR generation, and cloud deployment.
 
 <h3>Future Enhancements</h3>
 <p>
-Custom QR styles, downloadable images, analytics, and mobile optimization.
+Custom QR styles and analytics.
 </p>
 
 </section>
