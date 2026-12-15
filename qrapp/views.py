@@ -9,8 +9,9 @@ from django.core.files.storage import default_storage
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.core.validators import URLValidator
+from django.db import connection
 from django.db.models import Q
-from django.http import FileResponse, Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -161,3 +162,15 @@ def legacy_file(request, name):
         raise Http404
     return FileResponse(file, as_attachment=True, filename=name,
                         content_type="application/octet-stream")
+
+
+
+def health_check(request):
+    """Return readiness only when the database can be reached."""
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except Exception:
+        return JsonResponse({"status": "unhealthy"}, status=503)
+    return JsonResponse({"status": "ok", "service": "instant-qr-generator"})
