@@ -183,7 +183,7 @@ function offer(original, suggestion) {
     action('Use ' + suggestion, () => {
         links.value = links.value.split(/([\s,]+)/).map(x => x === original ? suggestion : x).join('');
     });
-    if (original.includes('.')) action('Check my original address instead', () => {
+    if (original.includes('.') && !suggestion.includes('www.' + original.split('//').pop())) action('Check my original address instead', () => {
         const accept = document.createElement('input');
         accept.type = 'hidden';
         accept.name = 'accepted';

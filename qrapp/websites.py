@@ -41,6 +41,7 @@ wordpress.com shopify.com godaddy.com medium.com stackexchange.com
 NAMES = {}
 for domain in DOMAINS:
     NAMES.setdefault(domain.split(".")[0], domain)
+CANONICAL = {"flipkart.com": "www.flipkart.com"}
 validate = URLValidator(schemes=["http", "https"])
 pool = ThreadPoolExecutor(max_workers=6)
 slots = BoundedSemaphore(18)
@@ -73,6 +74,7 @@ def normalize(value, accepted=()):
     host = value.lower()
     if bare:
         host = NAMES.get(host, host + ".com")
+        host = CANONICAL.get(host, host)
         value_url = "https://" + host
     else:
         value_url = value if "://" in value else "https://" + value
@@ -100,6 +102,7 @@ def normalize(value, accepted=()):
         if matches:
             same_suffix = [d for d in matches if d.endswith("." + suffix)]
             suggestion = (same_suffix or matches)[0]
+            suggestion = CANONICAL.get(suggestion, suggestion)
             raise Review(value, urlunsplit(parts._replace(netloc=suggestion)))
     target = urlunsplit(parts._replace(netloc=host))
     if len(target.encode()) > 2000:
@@ -139,7 +142,7 @@ def probe(scheme, host):
     return False
 
 
-def verify(targets):
+def verify(targets, originals=None):
     tasks = {}
     for url in targets:
         parts = urlsplit(url)
@@ -154,7 +157,17 @@ def verify(targets):
         tasks[origin] = (job, key)
     if tasks:
         wait([job for job, _ in tasks.values()], timeout=6)
-    for (_, host), (job, key) in tasks.items():
+    for (scheme, host), (job, key) in tasks.items():
         if not job.done() or job.exception() or not job.result():
+            if originals and not host.startswith("www.") and host.count(".") == 1:
+                for original, target in zip(originals, targets):
+                    parts = urlsplit(target)
+                    if (parts.scheme, parts.hostname) == (scheme, host):
+                        alternative = urlunsplit(parts._replace(netloc="www." + host))
+                        try:
+                            verify([alternative])
+                        except ValidationError:
+                            break
+                        raise Review(original, alternative)
             raise ValidationError(f"Could not verify {host}. Check the spelling or try again later. No QR code was created.")
         cache.set(key, True, timeout=60)

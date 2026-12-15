@@ -11,10 +11,10 @@ from .websites import normalize, probe, Review
 
 class Names(SimpleTestCase):
     def test_common_errors(self):
-        cases = {"flipkrt": "flipkart.com", "googel": "google.com",
+        cases = {"flipkrt": "www.flipkart.com", "googel": "google.com",
                  "amzon": "amazon.com", "youtubee": "youtube.com",
                  "gitub": "github.com", "linkdin": "linkedin.com",
-                 "flippkart.com": "flipkart.com", "myntra.con": "myntra.com"}
+                 "flippkart.com": "www.flipkart.com", "myntra.con": "myntra.com"}
         for value, expected in cases.items():
             with self.subTest(value=value), self.assertRaises(Review) as raised:
                 normalize(value)
@@ -23,7 +23,7 @@ class Names(SimpleTestCase):
     def test_keep_path_and_query(self):
         with self.assertRaises(Review) as raised:
             normalize("https://www.flipkrt.com/Case?q=Phone#offers")
-        self.assertEqual(raised.exception.suggestion, "https://flipkart.com/Case?q=Phone#offers")
+        self.assertEqual(raised.exception.suggestion, "https://www.flipkart.com/Case?q=Phone#offers")
 
     def test_reject_invalid_hosts(self):
         for value in ["localhost:8000", "127.0.0.1", "http://[::1]", "x.invalid",
@@ -51,12 +51,12 @@ class VerifiedLinks(TestCase):
     def test_no_typo_png_or_record(self):
         result = self.client.post("/preview/", {"text": "flipkrt"})
         self.assertEqual(result.status_code, 422)
-        self.assertEqual(result.json()["suggestion"], "https://flipkart.com")
+        self.assertEqual(result.json()["suggestion"], "https://www.flipkart.com")
         self.assertContains(self.client.post("/", {"text": "flipkrt"}), "Did you mean")
         self.check.assert_not_called()
         self.assertFalse(QRRecord.objects.exists())
         self.client.post("/", {"text": result.json()["suggestion"]})
-        self.assertEqual(QRRecord.objects.get().target, "https://flipkart.com")
+        self.assertEqual(QRRecord.objects.get().target, "https://www.flipkart.com")
 
     def test_unreachable(self):
         self.check.return_value = False
@@ -84,10 +84,20 @@ class VerifiedLinks(TestCase):
     def test_acceptance_cannot_skip_verification(self):
         self.check.return_value = False
         self.client.post("/", {"text": "flipkrt.com", "accepted": "flipkrt.com"})
-        self.check.assert_called_once()
+        self.assertEqual(self.check.call_count, 2)
+        self.check.assert_any_call("https", "flipkrt.com")
+        self.check.assert_any_call("https", "www.flipkrt.com")
         self.assertFalse(QRRecord.objects.exists())
 
     def test_timeout_is_not_success(self):
         self.check.side_effect = TimeoutError
         self.assertEqual(self.client.post("/preview/", {"text": "example.org"}).status_code, 400)
         self.assertFalse(QRRecord.objects.exists())
+
+    def test_www_only(self):
+        self.check.side_effect = lambda scheme, host: host == "www.bookshop.org"
+        result = self.client.post("/preview/", {"text": "bookshop.org/Sale"})
+        self.assertEqual(result.json()["suggestion"], "https://www.bookshop.org/Sale")
+        self.assertFalse(QRRecord.objects.exists())
+        self.client.post("/", {"text": result.json()["suggestion"]})
+        self.assertEqual(QRRecord.objects.get().target, "https://www.bookshop.org/Sale")

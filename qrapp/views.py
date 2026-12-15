@@ -45,7 +45,7 @@ def create_records(request, owner):
 
     records = []
     targets = [normalize(value, request.POST.getlist("accepted")) for value in values]
-    verify(targets)
+    verify(targets, values)
     for target in targets:
         records.append(QRRecord(owner=owner, name=urlsplit(target).hostname, target=target))
     for file in files:
@@ -64,7 +64,7 @@ def preview(request):
     try:
         target = normalize(value, request.POST.getlist("accepted")) if value else request.build_absolute_uri("/")
         if value:
-            verify([target])
+            verify([target], [value])
         png = generate_png(target, request.POST.get("color"))
     except Review as exc:
         return JsonResponse({"error": exc.messages[0], "original": exc.original, "suggestion": exc.suggestion}, status=422)
