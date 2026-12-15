@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: instant-qr-generator
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && gunicorn --bind 0.0.0.0:$PORT QRCODE.wsgi:application
+    healthCheckPath: /health/
+    autoDeploy: true
+    envVars:
+      - key: DEBUG
+        value: "0"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ALLOWED_HOSTS
+        value: instant-qr-generator.onrender.com
