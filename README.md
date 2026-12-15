@@ -26,6 +26,16 @@ Run the tests with `python manage.py test`.
 
 ## Render
 
-Connect the main branch to a Python web service. Use `bash build.sh` to install dependencies, collect static files and migrate the default SQLite database. Start with `python manage.py migrate --noinput && gunicorn QRCODE.wsgi:application`. Set a stable, private `SECRET_KEY` in Render. Django uses Render's external hostname for HTTPS links. Add custom domains through the comma-separated `ALLOWED_HOSTS` environment variable.
+A Render Blueprint is included in `render.yaml`. Review the service and environment settings before applying it to an existing Render account. The health endpoint is `/health/`.
+
+For a manual Render Web Service, use:
+
+- Runtime: Python
+- Build command: `pip install -r requirements.txt && python manage.py collectstatic --noinput`
+- Start command: `python manage.py migrate --noinput && gunicorn --bind 0.0.0.0:$PORT QRCODE.wsgi:application`
+- Set a newly generated private `SECRET_KEY`, `DEBUG=0`, and the correct `ALLOWED_HOSTS`.
+- Set `CSRF_TRUSTED_ORIGINS` to comma-separated HTTPS origins when using custom domains.
+
+WhiteNoise serves collected static assets. SQLite and uploaded file data remain on the server filesystem; a free ephemeral service can lose QR history and file uploads during replacement or redeployment. Use a persistent disk and set `SQLITE_PATH` to a database file on that disk before relying on saved QR records.
 
 Default local SQLite storage is temporary on an ephemeral service. For persistent history and downloads, mount a persistent disk and set `SQLITE_PATH` to a database file on it. For that configuration, move migrations entirely to startup because the disk is available at runtime.
