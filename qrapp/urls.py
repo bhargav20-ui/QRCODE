@@ -4,6 +4,8 @@ from . import views
 
 urlpatterns = [
     path("", views.home, name="home"),
+    path("preview/", views.preview, name="preview"),
+    path("archive/", views.archive, name="archive"),
     path("media/<str:name>", views.legacy_file),
     path("files/<uuid:pk>/", views.attachment, name="attachment"),
     path("images/<uuid:pk>.png", views.image, name="image"),

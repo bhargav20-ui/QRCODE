@@ -2,6 +2,7 @@ import re
 import uuid
 from io import BytesIO
 from urllib.parse import urlsplit
+from zipfile import ZipFile
 
 import qrcode
 from django.core.files.storage import default_storage
@@ -13,6 +14,7 @@ from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
+from django.views.decorators.cache import never_cache
 from qrcode.exceptions import DataOverflowError
 from qrcode.image.pil import PilImage
 
@@ -33,9 +35,15 @@ def normalize_url(value):
     return value
 
 
-def generate_png(target):
+COLORS = {"Ink": "#19182b", "Violet": "#5735bd", "Ocean": "#15559b",
+          "Forest": "#086353", "Berry": "#992653"}
+
+
+def generate_png(target, color="Ink"):
     buffer = BytesIO()
-    image = qrcode.make(target, image_factory=PilImage, box_size=6, border=4)
+    code = qrcode.QRCode(box_size=12, border=4)
+    code.add_data(target)
+    image = code.make_image(image_factory=PilImage, fill_color=COLORS.get(color, COLORS["Ink"]))
     image.save(buffer, format="PNG")
     return buffer.getvalue()
 
@@ -60,10 +68,22 @@ def create_records(request, owner):
         record.target = request.build_absolute_uri(path)
         records.append(record)
     for record in records:
-        record.image = generate_png(record.target)
+        record.image = generate_png(record.target, request.POST.get("color"))
     QRRecord.objects.bulk_create(records)
 
 
+@require_POST
+def preview(request):
+    value = request.POST.get("text", "").strip()
+    try:
+        target = normalize_url(value) if value else request.build_absolute_uri("/")
+        png = generate_png(target, request.POST.get("color"))
+    except (ValidationError, DataOverflowError):
+        return HttpResponse(status=400)
+    return HttpResponse(png, content_type="image/png")
+
+
+@never_cache
 def home(request):
     error = None
     if request.method == "POST":
@@ -75,14 +95,40 @@ def home(request):
         except DataOverflowError:
             error = "One link is too long to encode. Try a shorter URL."
         else:
-            return redirect("home")
+            return redirect(reverse("home") + "#history")
     records = (
         QRRecord.objects.filter(owner=request.session.get("owner"))
         .defer("image", "attachment")
-        .annotate(is_file=Q(attachment__isnull=False))
     )
+    query = request.GET.get("q", "").strip()[:150]
+    if query:
+        records = records.filter(Q(name__icontains=query) | Q(target__icontains=query))
     page = Paginator(records, 10).get_page(request.GET.get("page"))
-    return render(request, "qr.html", {"qr_codes": page, "error": error})
+    return render(request, "qr.html", {
+        "qr_codes": page, "error": error, "colors": COLORS, "query": query,
+        "selected": request.POST.get("color", "Ink"),
+    })
+
+
+@require_POST
+def archive(request):
+    ids = request.POST.getlist("ids")
+    if not 1 <= len(ids) <= 10:
+        raise Http404
+    try:
+        records = list(QRRecord.objects.filter(
+            owner=request.session.get("owner"), pk__in=ids
+        ).only("image"))
+    except ValidationError:
+        raise Http404
+    if len(records) != len(ids):
+        raise Http404
+    buffer = BytesIO()
+    with ZipFile(buffer, "w") as bundle:
+        for record in records:
+            bundle.writestr(f"qr-{record.pk}.png", record.image)
+    buffer.seek(0)
+    return FileResponse(buffer, as_attachment=True, filename="instant-qr.zip")
 
 
 def attachment(request, pk):
@@ -104,7 +150,7 @@ def delete(request, pk):
     record = get_object_or_404(QRRecord.objects.only("pk"), pk=pk,
                                owner=request.session.get("owner"))
     record.delete()
-    return redirect("home")
+    return redirect(reverse("home") + "#history")
 
 
 def legacy_file(request, name):

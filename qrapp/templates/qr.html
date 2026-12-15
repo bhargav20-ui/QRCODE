@@ -1,327 +1,206 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Instant QR is a smart web app to generate QR codes for websites and files instantly.">
-<meta name="keywords" content="QR code generator, instant qr, website qr, file qr">
-<meta name="author" content="Instant QR">
-<title>Instant QR – Smart QR Generator</title>
-
+<title>Instant QR · QR code generator</title>
 <style>
-body {
-    margin: 0;
-    font-family: 'Segoe UI', system-ui, sans-serif;
-    background: linear-gradient(135deg, #0b1d3a 0%, #020617 100%);
-    color: #e5e7eb;
-}
-
-/* HEADER */
-header {
-    background: rgba(2, 6, 23, 0.85);
-    backdrop-filter: blur(8px);
-    padding: 18px 48px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 1px solid #1e293b;
-}
-
-header h1 {
-    margin: 0;
-    font-size: 22px;
-    color: #818cf8;
-}
-
-header span {
-    font-size: 14px;
-    color: #94a3b8;
-}
-
-/* MAIN */
-main {
-    padding: 64px 48px;
-    max-width: 1200px;
-    margin: auto;
-}
-
-h2 {
-    text-align: center;
-    margin-bottom: 36px;
-}
-
-/* FORM */
-form {
-    text-align: center;
-}
-
-.smart-input {
-    width: 520px;
-    margin: 0 auto 20px;
-    padding: 14px;
-    background: #020617;
-    border: 1px solid #1e293b;
-    border-radius: 14px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-}
-
-.smart-input input[type="text"] {
-    flex: 1;
-    background: transparent;
-    border: none;
-    outline: none;
-    color: #e5e7eb;
-    font-size: 15px;
-}
-
-.file-label {
-    background: #1e293b;
-    color: #c7d2fe;
-    padding: 8px 12px;
-    border-radius: 10px;
-    cursor: pointer;
-    font-size: 14px;
-}
-
-.file-label:hover {
-    background: #2a3b5f;
-}
-
-button {
-    padding: 14px 28px;
-    border-radius: 12px;
-    border: none;
-    background: linear-gradient(135deg, #6366f1, #4f46e5);
-    color: white;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-/* QR DISPLAY */
-.qr-container {
-    display: flex;
-    gap: 24px;
-    justify-content: center;
-    margin-top: 50px;
-    flex-wrap: wrap;
-}
-.qr-box {
-    width: 210px;
-    overflow-wrap: anywhere;
-    padding: 18px;
-    text-align: center;
-    border-radius: 16px;
-    background: rgba(2, 6, 23, 0.85);
-    border: 1px solid rgba(148,163,184,0.15);
-
-    display: flex;                 
-    flex-direction: column;
-    align-items: center;
-}
-
-
-.qr-box a {
-    color: #6366f1;
-    font-weight: 600;
-    text-decoration: none;
-    display: block;
-    margin-bottom: 6px;
-}
-
-/* FILE ICON */
-.file-icon {
-    width: 56px;
-    height: 56px;
-    margin: 6px auto 4px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #ffffff;
-    border-radius: 14px;
-    font-size: 28px;
-}
-
-/* QR IMAGE */
-.qr-box img {
-    margin-top: 6px;
-    background: #ffffff;
-    padding: 12px;
-    border-radius: 12px;
-}
-
-/* ABOUT SECTION */
-.about-section {
-    max-width: 900px;
-    margin: 90px auto 40px;
-    padding: 40px;
-    background: rgba(2, 6, 23, 0.6);
-    border: 1px solid rgba(148,163,184,0.15);
-    border-radius: 18px;
-}
-
-.about-section h3 {
-    color: #818cf8;
-    margin-top: 30px;
-}
-
-.about-section p,
-.about-section li {
-    color: #cbd5f5;
-    line-height: 1.7;
-    font-size: 15px;
-}
-
-.about-section ul {
-    padding-left: 20px;
-}
-
-/* FOOTER */
-footer {
-    background: #020617;
-    border-top: 1px solid #1e293b;
-    text-align: center;
-    padding: 16px;
-    font-size: 14px;
-    color: #94a3b8;
-}
-.qr-box a { color: #a5b4fc; max-width: 100%; }
-.qr-box button { background: transparent; color: #fda4af; padding: 8px; }
-.qr-box img { max-width: 90%; margin-bottom: 14px; }
-.hint, nav, .error { text-align: center; color: #cbd5e1; line-height: 1.6; }
-.error { color: #fda4af; }
-nav { margin-top: 24px; }
-nav a { color: #a5b4fc; }
-@media (max-width: 680px) {
-    header, main, .about-section { padding: 20px; }
-    header span { display: none; }
-    .smart-input { width: auto; flex-wrap: wrap; }
-    .smart-input input { min-width: 0; flex-basis: 100% !important; }
+*{box-sizing:border-box}
+body{margin:0;background:#f8f8fc;color:#1a192d;font:15px/1.5 system-ui,sans-serif}
+header{background:white;border-bottom:1px solid #e5e4ef}
+nav,main{max-width:1080px;margin:auto;padding:0 28px}
+nav,.row,.brand,.actions,.drop,.primary,.palette{display:flex;align-items:center;gap:12px}
+nav,.row{justify-content:space-between}
+nav{height:76px}
+a{color:#5a39c4;text-decoration:none}
+.brand{font-weight:800;color:inherit;font-size:22px;letter-spacing:-1px}
+.mark{background:#6945df;color:white;padding:8px;border-radius:12px;display:grid}
+nav>a:last-child{font-weight:600;font-size:14px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(32px,4vw,46px);letter-spacing:-.052em;line-height:1.15;margin:46px 0 10px}
+h2{font-size:25px;letter-spacing:-.04em}
+p,small,footer,time{color:#69687d}
+.workspace{display:grid;grid-template-columns:1.25fr 1fr;background:white;border:1px solid #e2e1ed;border-radius:24px;overflow:hidden;box-shadow:0 8px 28px #21135008;margin:30px 0 42px}
+#create,.preview{padding:36px}
+label,legend{font-weight:650;font-size:14px}
+input,textarea,button{font:inherit;color:inherit}
+textarea,input[type=search]{border:1px solid #dcdbe7;background:white;padding:13px 15px;border-radius:11px;width:100%;font-size:14px}
+textarea{display:block;resize:vertical;min-height:82px;margin:8px 0 16px}
+:focus-visible,.drop:focus-within{outline:3px solid #ab98f7;outline-offset:2px}
+.drop{position:relative;justify-content:center;border:1.5px dashed #bcb2e3;background:#faf9ff;border-radius:12px;padding:18px;color:#593bc1;text-align:center;overflow-wrap:anywhere}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.drop:hover,.drop.over{background:#ece7ff}
+small{font-size:12px}
+fieldset{border:0;padding:0;margin:22px 0}
+legend{padding:0;margin-bottom:10px}
+.palette label{position:relative;display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:var(--color);cursor:pointer}
+.palette input{position:absolute;opacity:0;width:100%;height:100%;cursor:pointer}
+.palette label:has(:checked){outline:2px solid var(--color);outline-offset:3px}
+.palette label:has(:checked):after{content:"✓";color:white}
+.palette label:focus-within{box-shadow:0 0 0 6px #cfbffa}
+button,.download{cursor:pointer;border:0;background:#f0edff;color:#593bc1;padding:9px 14px;border-radius:9px;font-weight:650;font-size:13px}
+button:hover,.download:hover{filter:brightness(.95)}
+.primary{color:white;background:#6541d9;width:100%;justify-content:center;padding:15px;font-size:16px;border-radius:12px}
+.preview{background:radial-gradient(#d9cff9 1px,transparent 1.2px) 0 0/17px 17px,#f0edff;display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;gap:18px}
+.preview strong{font-size:14px;color:#55438d}
+.frame{width:min(248px,100%);aspect-ratio:1;background:white;box-shadow:0 14px 34px #38247817;border-radius:20px;display:grid;place-items:center;overflow:hidden}
+.frame img{width:100%;image-rendering:pixelated}
+.frame img[hidden]{display:none}
+.preview p{font-size:13px;max-width:260px;color:#594c79;overflow-wrap:anywhere}
+#history{scroll-margin-top:24px}
+#history>.row,.actions{flex-wrap:wrap}
+.actions input{width:190px}
+article,.empty{background:white;border:1px solid #e7e6ef;border-radius:16px;padding:16px;margin-top:12px}
+article{display:flex;align-items:center;gap:16px}
+article img{width:86px;display:block;image-rendering:pixelated}
+.details{flex:1;min-width:0}
+.details a,.details small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.details a{font-weight:700;color:inherit}
+time{font-size:12px}
+.remove{background:none;color:#a53555}
+.empty{text-align:center;padding:35px}
+.error{color:#aa2548;margin:12px 0}
+footer{padding:36px 0;text-align:center;font-size:13px}
+@media(max-width:760px){
+ nav,main{padding:0 16px}nav{height:64px}h1{margin-top:28px}
+ .workspace{grid-template-columns:1fr;margin:22px 0 28px}
+ #create,.preview{padding:22px}.frame{width:180px}
+ article{flex-wrap:wrap;gap:10px}article .actions{width:100%;gap:4px}
+ .actions input{width:100%}.actions{gap:8px}article img{width:70px}
+ button,.download{padding:9px 10px}
 }
 </style>
 </head>
-
 <body>
-
-<header>
-    <h1>Instant QR</h1>
-    <span>Smart Website & File QR Generator</span>
-</header>
-
+<header><nav>
+<a class="brand" href="/"><span class="mark"><svg width="23" height="23" viewBox="0 0 23 23" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M2 2h6v6H2zM15 2h6v6h-6zM2 15h6v6H2zM14 13v4h4v5m3-10v3m-9 6h2"/></svg></span>Instant QR</a>
+<a href="#history">My QR codes</a>
+</nav></header>
 <main>
-
-<h2>Paste Website URLs or Upload Files</h2>
-
-<p class="hint">Up to 10 links or files per batch · 10 MB total<br>Anyone with a file QR or its link can download the file.</p>
-{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-<form method="POST" enctype="multipart/form-data">
-    {% csrf_token %}
-    <div class="smart-input">
-        <input type="text" name="text" value="{{ request.POST.text }}" aria-label="Website URLs" placeholder="Enter website URLs (space separated)">
-        <label class="file-label" for="fileInput">
-            📎 <span id="fileText">Upload Files</span>
-        </label>
-        <input type="file" name="files" id="fileInput" multiple hidden>
-    </div>
-    <button type="submit">Generate QR Codes</button>
-</form>
-
-{% if qr_codes %}
-<h2>QR history</h2>
-<p class="hint">This browser session only. Deleting a file QR disables its download link.</p>
-<div class="qr-container">
-{% for qr in qr_codes %}
-<article class="qr-box">
-    {% if qr.is_file %}
-        <span aria-hidden="true">📎</span>
-    {% else %}
-        <img src="https://www.google.com/s2/favicons?domain={{ qr.name|urlencode }}&amp;sz=32" width="24" height="24" referrerpolicy="no-referrer" alt="">
-    {% endif %}
-    <a href="{{ qr.target }}" target="_blank" rel="noopener noreferrer">{{ qr.name }}</a>
-    <small>{{ qr.created|date:"d M Y · H:i T" }}</small>
-    <img src="{% url 'image' qr.pk %}" width="184" alt="QR code for {{ qr.name }}">
-    <a href="{% url 'image' qr.pk %}" download="qr-{{ qr.pk }}.png">Download PNG</a>
-    <form method="post" action="{% url 'delete' qr.pk %}" onsubmit="return confirm('Delete this record and any attached file?')">
-        {% csrf_token %}
-        <button type="submit">Delete</button>
-    </form>
-</article>
+<h1>Create a QR code</h1>
+<p>Turn links and files into scannable codes. Download them individually or together.</p>
+<div class="workspace">
+<form id="create" method="post" enctype="multipart/form-data" action="/">
+{% csrf_token %}
+<label for="links">Website links</label>
+<textarea name="text" id="links" rows="2" placeholder="https://example.com" aria-describedby="limits">{{ request.POST.text }}</textarea>
+<label class="drop">
+<svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>
+<span id="names">Drop files here or browse</span><input type="file" multiple name="files" id="files">
+</label>
+<small id="limits">Up to 10 items · 10 MB total · Separate links with spaces</small>
+<p id="sharing" hidden>Anyone with the file link can download it. File links may expire when the server restarts.</p>
+<fieldset><legend>QR color</legend><div class="palette">
+{% for name, hex in colors.items %}
+<label title="{{ name }}" style="--color:{{ hex }}"><input type="radio" name="color" value="{{ name }}" aria-label="{{ name }}" {% if selected == name %}checked{% endif %}></label>
 {% endfor %}
+</div></fieldset>
+{% if error %}<p class="error" role="alert">{{ error }}{% if request.FILES %} Please select your files again.{% endif %}</p>{% endif %}
+<button class="primary">Generate QR codes <span aria-hidden="true">→</span></button>
+</form>
+<section class="preview">
+<strong>Live preview</strong>
+<div class="frame"><img id="preview" hidden alt="QR code preview"></div>
+<p id="caption" aria-live="polite">Loading preview…</p>
+</section>
 </div>
+<section id="history">
+<div class="row">
+<div><h2>My QR codes</h2><small>Saved in this browser session · Times in IST</small></div>
+<div class="actions">
+{% if qr_codes or query %}
+<form action="/#history"><input type="search" name="q" placeholder="Search name or link" value="{{ query }}" aria-label="Search history"><button>Search</button></form>
+{% if query %}<a href="/#history">Clear</a>{% endif %}
+{% endif %}
+{% if qr_codes|length > 1 %}
+<form action="{% url 'archive' %}" method="post">{% csrf_token %}
+{% for qr in qr_codes %}<input type="hidden" name="ids" value="{{ qr.pk }}">{% endfor %}
+<button>Download ZIP ({{ qr_codes|length }})</button>
+</form>
+{% endif %}
+</div></div>
+{% for qr in qr_codes %}
+<article>
+<a href="{% url 'image' qr.pk %}" target="_blank" rel="noopener"><img src="{% url 'image' qr.pk %}" alt="QR code for {{ qr.name }}"></a>
+<div class="details">
+<a href="{{ qr.target }}" target="_blank" rel="noopener noreferrer">{{ qr.name }}</a>
+<small>{{ qr.target }}</small>
+<time datetime="{{ qr.created|date:'c' }}">{{ qr.created|date:"d M Y · h:i A" }} IST</time>
+</div>
+<div class="actions">
+<a class="download" href="{% url 'image' qr.pk %}" download="qr-{{ qr.pk }}.png">Download PNG</a>
+<button class="copy" data-link="{{ qr.target }}">Copy link</button>
+<form method="post" action="{% url 'delete' qr.pk %}" onsubmit="return confirm('Delete this QR record? Any associated file link will stop working.')">
+{% csrf_token %}<button class="remove">Delete</button>
+</form>
+</div>
+</article>
+{% empty %}
+<p class="empty">{% if query %}No matching QR codes.{% else %}Your generated QR codes will appear here.{% endif %}</p>
+{% endfor %}
 {% if qr_codes.has_other_pages %}
 <nav>
-    {% if qr_codes.has_previous %}<a href="?page={{ qr_codes.previous_page_number }}">Newer</a>{% endif %}
-    {{ qr_codes.number }} / {{ qr_codes.paginator.num_pages }}
-    {% if qr_codes.has_next %}<a href="?page={{ qr_codes.next_page_number }}">Older</a>{% endif %}
+{% if qr_codes.has_previous %}<a href="?q={{ query|urlencode }}&amp;page={{ qr_codes.previous_page_number }}#history">Newer</a>{% endif %}
+Page {{ qr_codes.number }} of {{ qr_codes.paginator.num_pages }}
+{% if qr_codes.has_next %}<a href="?q={{ query|urlencode }}&amp;page={{ qr_codes.next_page_number }}#history">Older</a>{% endif %}
 </nav>
 {% endif %}
-{% endif %}
-
-</main>
-
-
-<section class="about-section">
-
-<h3>More about Instant QR</h3>
-<p>
-<strong>Instant QR</strong> is a fast, lightweight, and intuitive web application
-that allows users to generate QR codes for websites and files in seconds.
-Designed with simplicity and performance in mind — no login required.
-</p>
-
-<h3>Key Features</h3>
-<ul>
-<li><strong>Instant Generation:</strong> Generate QR codes immediately.</li>
-<li><strong>Smart URL Detection:</strong> Supports .com, .edu, .in, .org, etc.</li>
-<li><strong>File Support:</strong> PDFs, Docs, Images, PPTs & more.</li>
-<li><strong>Multiple QR Support:</strong> Generate multiple QRs at once.</li>
-<li><strong>Clean UI:</strong> Professional startup-style interface.</li>
-</ul>
-
-<h3>About the Creator</h3>
-<p>
-My name is <strong>Vinay Venkata Bhargav</strong>.
-I am a Computer Science student with a strong interest in web development
-and backend technologies.
-</p>
-
-<h3>Why Instant QR?</h3>
-<p>
-This project demonstrates real-world Django development, clean UI design,
-file handling, QR generation, and cloud deployment.
-</p>
-
-<h3>Use Cases</h3>
-<ul>
-<li>Share website links instantly</li>
-<li>Generate QR codes for resumes & portfolios</li>
-<li>Upload files and share via QR</li>
-<li>Educational & project demos</li>
-</ul>
-
-<h3>Future Enhancements</h3>
-<p>
-Custom QR styles and analytics.
-</p>
-
 </section>
-
-<footer>
-© 2025 Instant QR • Built with Django
-</footer>
-
+<footer>Instant QR · Built by Vinay Venkata Bhargav</footer>
+</main>
 <script>
-const fileInput = document.getElementById("fileInput");
-const fileText = document.getElementById("fileText");
-
-fileInput.addEventListener("change", () => {
-    fileText.textContent = fileInput.files.length
-        ? `${fileInput.files.length} file(s) selected`
-        : "Upload Files";
+const form = document.querySelector('#create');
+const files = form.elements.files;
+const preview = document.querySelector('#preview');
+const caption = document.querySelector('#caption');
+const drop = document.querySelector('.drop');
+let timer, active;
+async function refresh() {
+    active?.abort();
+    active = new AbortController();
+    const text = form.elements.text.value.trim().split(/[\s,]+/)[0];
+    const body = new URLSearchParams({text, color: form.elements.color.value});
+    try {
+        const response = await fetch('/preview/', {
+            method: 'POST', body, signal: active.signal,
+            headers: {'X-CSRFToken': form.elements.csrfmiddlewaretoken.value}
+        });
+        if (!response.ok) throw new Error();
+        const blob = await response.blob();
+        URL.revokeObjectURL(preview.src);
+        preview.src = URL.createObjectURL(blob);
+        preview.hidden = false;
+        caption.textContent = text ? 'First link · ' + text : files.files.length ?
+            'Sample only. File codes appear after upload.' : 'Sample code · Enter a link to preview yours.';
+    } catch (error) {
+        if (error.name === 'AbortError') return;
+        preview.hidden = true;
+        caption.textContent = 'Preview unavailable. Check your link and try again.';
+    }
+}
+form.addEventListener('input', () => {
+    clearTimeout(timer);
+    active?.abort();
+    timer = setTimeout(refresh, 350);
 });
+files.addEventListener('change', () => {
+    document.querySelector('#names').textContent = Array.from(files.files, file => file.name).join(', ') || 'Drop files here or browse';
+    document.querySelector('#sharing').hidden = !files.files.length;
+});
+drop.ondragenter = () => drop.classList.add('over');
+drop.ondragleave = drop.ondrop = () => drop.classList.remove('over');
+document.querySelectorAll('.copy').forEach(button => {
+    button.onclick = async () => {
+        try {
+            await navigator.clipboard.writeText(button.dataset.link);
+            button.textContent = 'Copied!';
+            setTimeout(() => button.textContent = 'Copy link', 1800);
+        } catch {
+            window.prompt('Copy this link', button.dataset.link);
+        }
+    };
+});
+refresh();
 </script>
-
 </body>
 </html>

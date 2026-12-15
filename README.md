@@ -12,7 +12,11 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Open http://127.0.0.1:8000/. Enter website names or URLs separated by spaces or commas, choose files, or combine both. Each batch accepts up to ten items and 10 MB of files. Run the tests with `python manage.py test`.
+Open http://127.0.0.1:8000/. Enter website names or URLs separated by spaces or commas, choose files, or combine both. Each batch accepts up to ten items and 10 MB of files. Choose an ink color and preview the first link before saving. The preview sends the first URL to Django and creates no history entry. Files upload only on submission.
+
+Search by domain, file name or link. Download a single PNG or a ZIP of the current results page. Timestamps use Indian Standard Time (Asia/Kolkata, UTC+05:30), including older records.
+
+Run the tests with `python manage.py test`.
 
 ## How sharing works
 
