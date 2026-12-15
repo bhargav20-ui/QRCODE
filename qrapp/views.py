@@ -1,4 +1,3 @@
-import re
 import uuid
 from io import BytesIO
 from urllib.parse import urlsplit
@@ -8,7 +7,8 @@ import qrcode
 from django.core.files.storage import default_storage
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.core.validators import URLValidator
+from django.http import JsonResponse
+from .websites import normalize, verify, Review
 from django.db.models import Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -19,21 +19,6 @@ from qrcode.exceptions import DataOverflowError
 from qrcode.image.pil import PilImage
 
 from .models import QRRecord
-
-validate_url = URLValidator(schemes=["http", "https"])
-
-
-def normalize_url(value):
-    if "://" not in value:
-        if re.fullmatch(r"[a-zA-Z0-9-]+", value):
-            value = f"www.{value}.com"
-        value = "https://" + value
-    validate_url(value)
-    parts = urlsplit(value)
-    if parts.username is not None or len(value.encode()) > 2000:
-        raise ValidationError("Use a shorter URL without login details.")
-    return value
-
 
 COLORS = {"Ink": "#19182b", "Violet": "#5735bd", "Ocean": "#15559b",
           "Forest": "#086353", "Berry": "#992653"}
@@ -59,8 +44,9 @@ def create_records(request, owner):
         raise ValidationError("Choose a non-empty file.")
 
     records = []
-    for value in values:
-        target = normalize_url(value)
+    targets = [normalize(value, request.POST.getlist("accepted")) for value in values]
+    verify(targets)
+    for target in targets:
         records.append(QRRecord(owner=owner, name=urlsplit(target).hostname, target=target))
     for file in files:
         record = QRRecord(owner=owner, name=file.name, attachment=file.read())
@@ -76,20 +62,29 @@ def create_records(request, owner):
 def preview(request):
     value = request.POST.get("text", "").strip()
     try:
-        target = normalize_url(value) if value else request.build_absolute_uri("/")
+        target = normalize(value, request.POST.getlist("accepted")) if value else request.build_absolute_uri("/")
+        if value:
+            verify([target])
         png = generate_png(target, request.POST.get("color"))
-    except (ValidationError, DataOverflowError):
-        return HttpResponse(status=400)
-    return HttpResponse(png, content_type="image/png")
+    except Review as exc:
+        return JsonResponse({"error": exc.messages[0], "original": exc.original, "suggestion": exc.suggestion}, status=422)
+    except ValidationError as exc:
+        return JsonResponse({"error": exc.messages[0]}, status=400)
+    except DataOverflowError:
+        return JsonResponse({"error": "This link is too long."}, status=400)
+    return HttpResponse(png, content_type="image/png", headers={"X-QR-Target": target.encode("ascii", "backslashreplace").decode()})
 
 
 @never_cache
 def home(request):
-    error = None
+    error = review = None
     if request.method == "POST":
         owner = request.session.setdefault("owner", str(uuid.uuid4()))
         try:
             create_records(request, owner)
+        except Review as exc:
+            review = exc
+            error = exc.messages[0]
         except ValidationError as exc:
             error = exc.messages[0]
         except DataOverflowError:
@@ -106,6 +101,7 @@ def home(request):
     page = Paginator(records, 10).get_page(request.GET.get("page"))
     return render(request, "qr.html", {
         "qr_codes": page, "error": error, "colors": COLORS, "query": query,
+        "review": review, "accepted": request.POST.getlist("accepted"),
         "selected": request.POST.get("color", "Ink"),
     })
 

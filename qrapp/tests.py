@@ -1,3 +1,4 @@
+from unittest.mock import patch
 from datetime import datetime, timezone
 from zipfile import ZipFile
 from io import BytesIO
@@ -11,11 +12,16 @@ from .models import QRRecord
 
 
 class QRTests(TestCase):
+    def setUp(self):
+        check = patch("qrapp.websites.probe", return_value=True)
+        check.start()
+        self.addCleanup(check.stop)
+
     def test_batch_history_and_image(self):
         response = self.client.post("/", {"text": "github, example.com/A?q=AbC"}, follow=True)
         self.assertContains(response, "Download PNG", count=2)
         self.assertEqual(QRRecord.objects.count(), 2)
-        self.assertTrue(QRRecord.objects.filter(target="https://www.github.com").exists())
+        self.assertTrue(QRRecord.objects.filter(target="https://github.com").exists())
         record = QRRecord.objects.get(target="https://example.com/A?q=AbC")
         self.assertContains(self.client.get("/"), record.name)
         png = self.client.get(reverse("image", args=[record.pk]))

@@ -2,6 +2,14 @@
 
 Generate downloadable QR codes for websites and uploaded files with Django, qrcode, Pillow and SQLite.
 
+## Website checks
+
+Enter a familiar name such as flipkart or paste a full website URL. The local dictionary suggests common single-letter insertions, deletions, substitutions and swapped letters. Review suggestions before generating. Unlisted shorthand asks you to confirm a reachable .com candidate. For an unlisted site, enter the complete domain, including its actual suffix.
+
+Preview and generation check the public HTTP(S) origin with a bounded HEAD request to / and a 60-second positive cache. Only the hostname goes to DNS and the probe never sends your path, query string or cookies. The preview sends the first link to this Django app after a short typing pause. A redirect, authentication challenge, forbidden response or unsupported HEAD indicates a responding website. Redirects are not followed. We cannot certify site ownership, content, safety, or individual page availability. A timeout, invalid certificate, non-public address or other failed check blocks the batch. Custom ports and IP literals are unsupported. Uploaded files use the existing download flow.
+
+Run python manage.py test qrapp. Network responses are simulated in the automated suite.
+
 ## Run locally
 
 Use Python 3.12 in a virtual environment.

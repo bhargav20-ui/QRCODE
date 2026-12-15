@@ -69,6 +69,10 @@ footer{padding:36px 0;text-align:center;font-size:13px}
  .actions input{width:100%}.actions{gap:8px}article img{width:70px}
  button,.download{padding:9px 10px}
 }
+#review {display:grid;gap:8px;margin:10px 0;overflow-wrap:anywhere}
+#review:empty {display:none}
+#review button {white-space:normal;overflow-wrap:anywhere;text-align:left;padding:10px 14px;background:#f0edff;color:#41299b;border:1px solid #dcd4ff;border-radius:10px}
+#caption {overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -84,6 +88,10 @@ footer{padding:36px 0;text-align:center;font-size:13px}
 {% csrf_token %}
 <label for="links">Website links</label>
 <textarea name="text" id="links" rows="2" placeholder="https://example.com" aria-describedby="limits">{{ request.POST.text }}</textarea>
+<small>We check the website host, not individual pages. Review suggestions before generating.</small>
+{% for link in accepted %}<input type="hidden" name="accepted" value="{{ link }}">{% endfor %}
+<div id="review" aria-live="polite"></div>
+{% if review %}{{ review.original|json_script:"original" }}{{ review.suggestion|json_script:"suggestion" }}{% endif %}
 <label class="drop">
 <svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M3 15v5h18v-5"/></svg>
 <span id="names">Drop files here or browse</span><input type="file" multiple name="files" id="files">
@@ -155,22 +163,62 @@ const preview = document.querySelector('#preview');
 const caption = document.querySelector('#caption');
 const drop = document.querySelector('.drop');
 let timer, active;
+const links = form.elements.text;
+const reviewBox = document.querySelector('#review');
+function offer(original, suggestion) {
+    reviewBox.replaceChildren();
+    const action = (label, update) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.onclick = () => {
+            update();
+            form.querySelector('.error')?.remove();
+            reviewBox.replaceChildren();
+            refresh();
+            links.focus();
+        };
+        reviewBox.append(button);
+    };
+    action('Use ' + suggestion, () => {
+        links.value = links.value.split(/([\s,]+)/).map(x => x === original ? suggestion : x).join('');
+    });
+    if (original.includes('.')) action('Check my original address instead', () => {
+        const accept = document.createElement('input');
+        accept.type = 'hidden';
+        accept.name = 'accepted';
+        accept.value = original;
+        form.append(accept);
+    });
+}
+
 async function refresh() {
     active?.abort();
     active = new AbortController();
+    const current = active;
+    preview.hidden = true;
+    caption.textContent = 'Checking website…';
     const text = form.elements.text.value.trim().split(/[\s,]+/)[0];
     const body = new URLSearchParams({text, color: form.elements.color.value});
+    for (const field of form.querySelectorAll('[name=accepted]')) body.append('accepted',field.value);
     try {
         const response = await fetch('/preview/', {
             method: 'POST', body, signal: active.signal,
             headers: {'X-CSRFToken': form.elements.csrfmiddlewaretoken.value}
         });
-        if (!response.ok) throw new Error();
+        if (!response.ok) {
+            const result = await response.json();
+            if (current.signal.aborted) return;
+            caption.textContent = result.error;
+            if (result.suggestion) offer(result.original, result.suggestion);
+            return;
+        }
         const blob = await response.blob();
+        if (current.signal.aborted) return;
         URL.revokeObjectURL(preview.src);
         preview.src = URL.createObjectURL(blob);
         preview.hidden = false;
-        caption.textContent = text ? 'First link · ' + text : files.files.length ?
+        caption.textContent = text ? 'Verified host · ' + response.headers.get('X-QR-Target') : files.files.length ?
             'Sample only. File codes appear after upload.' : 'Sample code · Enter a link to preview yours.';
     } catch (error) {
         if (error.name === 'AbortError') return;
@@ -178,10 +226,14 @@ async function refresh() {
         caption.textContent = 'Preview unavailable. Check your link and try again.';
     }
 }
-form.addEventListener('input', () => {
+form.addEventListener('input', event => {
+    preview.hidden = true;
+    caption.textContent = 'Waiting for input…';
+    reviewBox.replaceChildren();
+    if (event.target === links) form.querySelectorAll('[name=accepted]').forEach(field=>field.remove());
     clearTimeout(timer);
     active?.abort();
-    timer = setTimeout(refresh, 350);
+    timer = setTimeout(refresh, 650);
 });
 files.addEventListener('change', () => {
     document.querySelector('#names').textContent = Array.from(files.files, file => file.name).join(', ') || 'Drop files here or browse';
@@ -200,7 +252,10 @@ document.querySelectorAll('.copy').forEach(button => {
         }
     };
 });
-refresh();
+if (document.querySelector('#original')) {
+    offer(JSON.parse(document.querySelector('#original').textContent),JSON.parse(document.querySelector('#suggestion').textContent));
+    caption.textContent = 'Check the highlighted website before continuing.';
+} else refresh();
 </script>
 </body>
 </html>
